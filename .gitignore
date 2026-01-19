@@ -1,1 +1,32 @@
 .idea
+
+# Build directories
+cpp/build/
+build/
+*/build/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.cmake
+!CMakeLists.txt
+
+# Downloaded dependencies (CMake FetchContent downloads nlohmann/json here)
+**/_deps/
+
+# Compiled executables
+radar_simulator
+*.o
+*.a
+*.so
+*.dylib
+
+# IDE files
+.vscode/
+*.swp
+*.swo
+*~
+
+# Data output files (keep structure, ignore generated output)
+data/radar_output.json
