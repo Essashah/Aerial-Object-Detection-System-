@@ -18,8 +18,8 @@ public:
         const std::vector<double>& time_domain_signal);
     
     // Noise filtering methods
-    std::vector<RadarDetection> applyMovingAverageFilter(
-        const std::vector<RadarDetection>& detections, int window_size = 5);
+    // Note: Moving average removed from pipeline - it incorrectly blends different targets
+    // Time-series filtering should be per-target in tracking phase, not across spatial detections
     
     std::vector<RadarDetection> applyMedianFilter(
         const std::vector<RadarDetection>& detections, int window_size = 5);

@@ -39,12 +39,18 @@ struct RadarDetection {
 
 // Radar configuration parameters (frequency, PRF, Beamwidth)
 struct RadarConfig{
-    double frequency; //radar frequency in hz
-    double prf; // pulse Repetition frequency in hz
-    double beamwidth; // beam width in degrees
-    double max_range; // maximum detection range
-    double min_range; // minimum detection range
-    double noise_level; // noise floor level
+    double frequency;      // Radar frequency in Hz
+    double prf;            // Pulse Repetition Frequency in Hz
+    double beamwidth;      // Beam width in degrees
+    double max_range;      // Maximum detection range in meters
+    double min_range;      // Minimum detection range in meters
+    double noise_level;    // Noise floor level
+    
+    // Radar equation parameters
+    double transmit_power;  // P_t: Peak transmit power in Watts
+    double antenna_gain;    // G: Antenna gain (assumes G_t = G_r = G for monostatic)
+    double system_losses;   // L: System losses (typically 1.0 for no loss, > 1.0 for losses)
+    double min_detectable_signal; // S_min: Minimum detectable signal power in Watts
 };
 
 class RadarSimulator {
@@ -69,10 +75,9 @@ class RadarSimulator {
         
         // Internal simulation state
         double current_time_;
-        double time_since_last_target_;
+        double last_target_added_time_; // Track when last target was added
         int next_target_id_;
-        std::mt19937 random_generator_;
-        std::uniform_real_distribution<double> target_spawn_interval_; // 3-8 seconds
+        mutable std::mt19937 random_generator_; // mutable for use in const methods
         
         // Helper methods
         double calculateRange(double x, double y, double z) const;

@@ -17,28 +17,18 @@ std::vector<RadarDetection> SignalProcessor::processDetections(
         return raw_detections;
     }
     
-    // For small datasets, apply lighter filtering
-    if (raw_detections.size() < 10) {
-        // Step 1: Apply moving average filter (light smoothing)
-        std::vector<RadarDetection> filtered = applyMovingAverageFilter(raw_detections, 3);
-        
-        // Step 2: Apply median filter for outlier removal (light)
-        filtered = applyMedianFilter(filtered, 3);
-        
-        return filtered;
+    // For 5 or fewer targets, pass through without filtering to ensure all targets show
+    const int max_targets = 5;
+    if (static_cast<int>(raw_detections.size()) <= max_targets) {
+        return raw_detections;
     }
     
-    // For larger datasets, apply full processing pipeline
-    // Step 1: Apply moving average filter
-    std::vector<RadarDetection> filtered = applyMovingAverageFilter(raw_detections);
+    // Removed moving average - was blending different targets together
+    std::vector<RadarDetection> filtered = raw_detections;
     
-    // Step 2: Apply median filter for outlier removal
     filtered = applyMedianFilter(filtered);
-    
-    // Step 3: Apply adaptive threshold (less aggressive)
     filtered = applyAdaptiveThreshold(filtered);
     
-    // Step 4: Apply CFAR detection (only if enough samples)
     if (filtered.size() >= 20) {
         filtered = applyCFAR(filtered);
     }
@@ -84,26 +74,7 @@ std::vector<std::complex<double>> SignalProcessor::performFFT(
     return frequency_domain;
 }
 
-std::vector<RadarDetection> SignalProcessor::applyMovingAverageFilter(
-    const std::vector<RadarDetection>& detections, int window_size) {
-    
-    if (detections.size() < window_size) {
-        return detections;
-    }
-    
-    std::vector<RadarDetection> filtered = detections;
-    std::vector<double> signal_strengths = extractSignalStrengths(detections);
-    
-    for (size_t i = window_size / 2; i < detections.size() - window_size / 2; ++i) {
-        double sum = 0.0;
-        for (int j = -window_size / 2; j <= window_size / 2; ++j) {
-            sum += signal_strengths[i + j];
-        }
-        filtered[i].signal_strength = sum / window_size;
-    }
-    
-    return filtered;
-}
+// Moving average removed - was averaging across different targets which blended them together
 
 std::vector<RadarDetection> SignalProcessor::applyMedianFilter(
     const std::vector<RadarDetection>& detections, int window_size) {
@@ -137,10 +108,8 @@ std::vector<RadarDetection> SignalProcessor::applyAdaptiveThreshold(
     double mean = computeMean(signal_strengths);
     double std_dev = computeStdDev(signal_strengths);
     
-    // Adaptive threshold: mean + 1.5*std_dev (less aggressive)
     double threshold = mean + 1.5 * std_dev;
     
-    // Ensure minimum threshold to avoid filtering everything
     if (threshold < 0.1) {
         threshold = 0.1;
     }
@@ -202,19 +171,12 @@ std::vector<RadarDetection> SignalProcessor::applyCFAR(
 void SignalProcessor::performSubspaceAnalysis(
     const std::vector<RadarDetection>& detections) {
     
-    // Simplified subspace analysis
-    // In full implementation, this would use Eigen decomposition
-    // For now, we'll use a simplified approach
-    
+    // Placeholder - would use Eigen decomposition in full implementation
     if (detections.size() < 3) {
         return;
     }
     
-    // Compute covariance matrix
     std::vector<std::vector<double>> cov_matrix = computeCovarianceMatrix(detections);
-    
-    // Simplified: Find dominant signal components
-    // Full implementation would use eigenvalue decomposition
 }
 
 std::vector<std::vector<double>> SignalProcessor::computeCovarianceMatrix(
@@ -224,7 +186,6 @@ std::vector<std::vector<double>> SignalProcessor::computeCovarianceMatrix(
         return std::vector<std::vector<double>>();
     }
     
-    // Extract features: signal_strength, range, velocity
     std::vector<double> signal_strengths = extractSignalStrengths(detections);
     std::vector<double> ranges;
     std::vector<double> velocities;
@@ -234,12 +195,10 @@ std::vector<std::vector<double>> SignalProcessor::computeCovarianceMatrix(
         velocities.push_back(det.velocity);
     }
     
-    // Compute mean
     double mean_signal = computeMean(signal_strengths);
     double mean_range = computeMean(ranges);
     double mean_velocity = computeMean(velocities);
     
-    // Compute covariance matrix (3x3)
     std::vector<std::vector<double>> cov(3, std::vector<double>(3, 0.0));
     
     for (size_t i = 0; i < detections.size(); ++i) {
@@ -247,18 +206,17 @@ std::vector<std::vector<double>> SignalProcessor::computeCovarianceMatrix(
         double dr = ranges[i] - mean_range;
         double dv = velocities[i] - mean_velocity;
         
-        cov[0][0] += ds * ds; // signal-signal
-        cov[0][1] += ds * dr; // signal-range
-        cov[0][2] += ds * dv; // signal-velocity
-        cov[1][0] += dr * ds; // range-signal
-        cov[1][1] += dr * dr; // range-range
-        cov[1][2] += dr * dv; // range-velocity
-        cov[2][0] += dv * ds; // velocity-signal
-        cov[2][1] += dv * dr; // velocity-range
-        cov[2][2] += dv * dv; // velocity-velocity
+        cov[0][0] += ds * ds;
+        cov[0][1] += ds * dr;
+        cov[0][2] += ds * dv;
+        cov[1][0] += dr * ds;
+        cov[1][1] += dr * dr;
+        cov[1][2] += dr * dv;
+        cov[2][0] += dv * ds;
+        cov[2][1] += dv * dr;
+        cov[2][2] += dv * dv;
     }
     
-    // Normalize
     double n = detections.size() - 1.0;
     for (int i = 0; i < 3; ++i) {
         for (int j = 0; j < 3; ++j) {
@@ -268,8 +226,6 @@ std::vector<std::vector<double>> SignalProcessor::computeCovarianceMatrix(
     
     return cov;
 }
-
-// Helper methods
 
 double SignalProcessor::computeMean(const std::vector<double>& values) {
     if (values.empty()) return 0.0;
